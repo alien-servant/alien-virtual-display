@@ -33,18 +33,16 @@
 <div id="status">Type your channel code first. Same code as in the app.</div>
 <input id="channel" type="text" autocomplete="off" spellcheck="false" placeholder="Channel code - same code as in the app">
 <div>
-<button type="button" id="testRed">Test: turn phone red</button>
+<button type="button" id="testRed">Test: turn all pixels ON</button>
 <button type="button" id="testClear">Clear - transparent again</button>
 <button type="button" id="stopOverlay">STOP overlay</button>
 </div>
-<div>Checkerboard below means transparent. A color means that pixel is no longer transparent.</div>
+<div>Each virtual pixel has two states only: ON = white; OFF = transparent.</div>
 </div>
 <div id="screen"><canvas id="display" width="1200" height="1200"></canvas></div>
 <div id="deck">
 <div>Pixel control deck</div>
-<label>Red <span id="redVal">255</span><input id="red" type="range" min="0" max="255" value="255"></label>
-<label>Green <span id="greenVal">0</span><input id="green" type="range" min="0" max="255" value="0"></label>
-<label>Blue <span id="blueVal">0</span><input id="blue" type="range" min="0" max="255" value="0"></label>
+
 <label>Row <span id="rowVal">1</span><input id="row" type="range" min="1" max="1200" value="1"></label>
 <label>Column <span id="colVal">1</span><input id="col" type="range" min="1" max="1200" value="1"></label>
 <div>
@@ -52,18 +50,11 @@
 <button type="button" data-deck="fill">Fill all</button>
 <button type="button" data-deck="row">Set row</button>
 <button type="button" data-deck="col">Set column</button>
-<button type="button" data-deck="stripes">Stripes</button>
-<button type="button" data-deck="checker">Checker</button>
-<button type="button" data-deck="diagonal">Diagonal</button>
-<button type="button" data-deck="demo">Demo</button>
+<button type="button" data-deck="fill">All ON (white)</button>
 </div>
 <div>
-<button type="button" data-colour="16711680">Red</button>
-<button type="button" data-colour="65280">Green</button>
-<button type="button" data-colour="255">Blue</button>
-<button type="button" data-colour="16777215">White</button>
-<button type="button" data-colour="0">Black</button>
-<button type="button" data-colour="16776960">Yellow</button>
+<button type="button" data-binary="on">Pixel ON</button>
+<button type="button" data-binary="off">Pixel OFF</button>
 </div>
 <div>Tap the display to set that pixel.</div>
 <button type="button" id="galaxyHomePreset" style="background:#1769d2;color:#fff;font-weight:bold">Paint Samsung Galaxy Home Screen</button>
@@ -71,20 +62,20 @@
 </div>
 <section id="pixel-lab" style="padding:14px;border-top:1px solid #444">
 <h2 style="font-size:20px">Pixel command builder</h2>
-<p>There are 1,440,000 addressable pixels: p1 through p1440000. Pixel numbering runs left-to-right, then top-to-bottom.</p>
+<p>There are 1,440,000 addressable pixels: p1 through p1440000. Each pixel is binary: 1 = OFF (transparent), 2 = ON (white).</p>
 <label for="pixelNumber">Pixel number: <strong id="pixelNumberLabel">1</strong></label>
 <input id="pixelNumber" type="range" min="1" max="1440000" value="1" style="width:100%">
 <input id="pixelNumberBox" type="number" min="1" max="1440000" value="1" style="width:100%;padding:10px;background:#111;color:white;border:1px solid #555">
 <label for="behaviorNumber">Behavior number: <strong id="behaviorNumberLabel">1</strong></label>
-<input id="behaviorNumber" type="range" min="1" max="999999" value="1" style="width:100%">
-<input id="behaviorNumberBox" type="number" min="1" max="999999" value="1" style="width:100%;padding:10px;background:#111;color:white;border:1px solid #555">
+<input id="behaviorNumber" type="range" min="1" max="999999" value="2" style="width:100%">
+<input id="behaviorNumberBox" type="number" min="1" max="2" value="2" style="width:100%;padding:10px;background:#111;color:white;border:1px solid #555">
 <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">
 <button type="button" id="applyOne">Apply to selected pixel</button>
 <button type="button" id="applyAll">Apply to ALL pixels</button>
 <button type="button" id="selectPixel">Put selected pixel in terminal</button>
 </div>
 <div id="behaviorButtons" style="display:flex;flex-wrap:wrap;gap:6px"></div>
-<p id="behaviorHelp" style="font-size:13px;line-height:1.5">1 clears to transparent; 2–14 are preset colors/effects. Every number 15–999999 maps to its own distinct RGB color (number minus 15). Use the number input or slider for any value.</p>
+<p id="behaviorHelp" style="font-size:13px;line-height:1.5">Behavior 1 = OFF (transparent). Behavior 2 = ON (white). No colors, shades, or brightness levels.</p>
 </section>
 <div id="terminal">
 <div>Type = code here, then press Enter:</div>
@@ -266,10 +257,10 @@
 
   var pixelRange=document.getElementById('pixelNumber'),pixelBox=document.getElementById('pixelNumberBox'),behaviorRange=document.getElementById('behaviorNumber'),behaviorBox=document.getElementById('behaviorNumberBox');
   function syncPixel(v){v=Math.max(1,Math.min(TOTAL,Number(v)||1));pixelRange.value=pixelBox.value=v;document.getElementById('pixelNumberLabel').textContent=v;}
-  function syncBehavior(v){v=Math.max(1,Math.min(999999,Number(v)||1));behaviorRange.value=behaviorBox.value=v;document.getElementById('behaviorNumberLabel').textContent=v;}
+  function syncBehavior(v){v=Math.max(1,Math.min(2,Number(v)||1));behaviorRange.value=behaviorBox.value=v;document.getElementById('behaviorNumberLabel').textContent=v;}
   pixelRange.addEventListener('input',function(){syncPixel(this.value);});pixelBox.addEventListener('change',function(){syncPixel(this.value);});
   behaviorRange.addEventListener('input',function(){syncBehavior(this.value);});behaviorBox.addEventListener('change',function(){syncBehavior(this.value);});
-  var behaviorNames=['Transparent','White','Red','Green','Blue','Invert','Brighten','Darken','Grayscale','Sepia','Cyan','Magenta','Yellow','Swap red/blue'];
+  var behaviorNames=['OFF (transparent)','ON (white)'];
   behaviorNames.forEach(function(name,i){var b=document.createElement('button');b.type='button';b.textContent=(i+1)+' = '+name;b.addEventListener('click',function(){syncBehavior(i+1);});document.getElementById('behaviorButtons').appendChild(b);});
   document.getElementById('applyOne').addEventListener('click',function(){run('=p'+pixelBox.value+'='+behaviorBox.value);});
   document.getElementById('applyAll').addEventListener('click',function(){run('=pall='+behaviorBox.value);});
@@ -278,7 +269,7 @@
     var r = Number(document.getElementById('red').value);
     var g = Number(document.getElementById('green').value);
     var b = Number(document.getElementById('blue').value);
-    return r * 65536 + g * 256 + b;
+    return 16777215;
   }
   function syncKnobLabels(){
     document.getElementById('redVal').textContent = document.getElementById('red').value;
@@ -296,145 +287,96 @@
       var kind = button.getAttribute('data-deck');
       var colour = knobColour();
       if (kind === 'clear') run('=01x1');
-      else if (kind === 'fill') run('=p10xall=' + colour);
-      else if (kind === 'row') run('=p10xrow' + document.getElementById('row').value + '=' + colour);
-      else if (kind === 'col') run('=p10xcol' + document.getElementById('col').value + '=' + colour);
-      else if (kind === 'stripes') run('=01x3');
-      else if (kind === 'checker') run('=01x4');
-      else if (kind === 'diagonal') run('=01x5');
-      else if (kind === 'demo') run('=10xdemo');
+      else if (kind === 'fill') run('=pall=2');
+      else if (kind === 'row') run('=p10xrow' + document.getElementById('row').value + '=16777215');
+      else if (kind === 'col') run('=p10xcol' + document.getElementById('col').value + '=16777215');
     });
   });
-  document.querySelectorAll('[data-colour]').forEach(function(button){
+  document.querySelectorAll('[data-binary]').forEach(function(button){
     button.addEventListener('click', function(){
-      run('=p10xall=' + button.getAttribute('data-colour'));
+      run(button.getAttribute('data-binary') === 'on' ? '=p' + pixelBox.value + '=2' : '=p' + pixelBox.value + '=1');
     });
   });
 
-  // Samsung Galaxy / One UI inspired home screen preset.
+  // Binary Samsung Galaxy / One UI home screen: OFF is transparent; ON is white.
   document.getElementById('galaxyHomePreset').addEventListener('click',function(){
-    var cmds=[];
-    function rect(x,y,w,h,c){
+    var cmds=['=01x1']; // First switch every pixel OFF.
+    function rect(x,y,w,h){
       x=Math.max(0,Math.floor(x));y=Math.max(0,Math.floor(y));
       var right=Math.min(W,x+Math.floor(w)),bottom=Math.min(H,y+Math.floor(h));
-      if(x===0 && right===W){cmds.push('=p10xp'+(y*W+1)+'-p'+(bottom*W)+'='+c);return;}
       for(var yy=y;yy<bottom;yy++){
-        var start=yy*W+x+1,end=yy*W+right;
-        cmds.push('=p10xp'+start+'-p'+end+'='+c);
+        var a=yy*W+x+1,b=yy*W+right;
+        if(a<=b)cmds.push('=p10xp'+a+'-p'+b+'=16777215');
       }
     }
-    function roundRect(x,y,w,h,r,c){
-      rect(x+r,y,w-2*r,h,c);rect(x,y+r,w,h-2*r,c);
-      for(var k=0;k<r;k++){
-        var dx=Math.floor(r-Math.sqrt(r*r-(r-k)*(r-k)));
-        rect(x+dx,y+k,w-2*dx,1,c);
-        rect(x+dx,y+h-1-k,w-2*dx,1,c);
-      }
+    function roundBox(x,y,w,h,t){
+      rect(x+t,y,w-2*t,t);rect(x+t,y+h-t,w-2*t,t);
+      rect(x,y+t,t,h-2*t);rect(x+w-t,y+t,t,h-2*t);
     }
-    function sevenSeg(x,y,s,n,c){
-      var seg=[
-        [1,0,3,1],[4,1,1,3],[4,5,1,3],[1,8,3,1],
-        [0,5,1,3],[0,1,1,3],[1,4,3,1]
-      ];
+    function digit(x,y,scale,n){
+      var seg=[[1,0,3,1],[4,1,1,3],[4,5,1,3],[1,8,3,1],[0,5,1,3],[0,1,1,3],[1,4,3,1]];
       var map=[[0,1,2,3,4,5],[1,2],[0,1,6,4,3],[0,1,6,2,3],[5,6,1,2],[0,5,6,2,3],[0,5,6,4,2,3],[0,1,2],[0,1,2,3,4,5,6],[0,1,2,3,5,6]];
-      map[n].forEach(function(i){var a=seg[i];rect(x+a[0]*s,y+a[1]*s,a[2]*s,a[3]*s,c);});
+      map[n].forEach(function(i){var a=seg[i];rect(x+a[0]*scale,y+a[1]*scale,a[2]*scale,a[3]*scale);});
     }
-    function icon(x,y,bg,kind){
-      roundRect(x,y,150,150,27,bg);
-      var white=0xffffff, dark=0x15233b;
-      if(kind===0){ // Phone handset
-        rect(x+61,y+31,28,16,white);rect(x+48,y+45,18,53,white);rect(x+85,y+45,18,53,white);rect(x+61,y+94,28,17,white);
-      } else if(kind===1){ // Messages
-        roundRect(x+30,y+37,90,66,17,white);rect(x+42,y+55,66,7,bg);rect(x+42,y+72,48,7,bg);rect(x+44,y+101,20,13,white);
-      } else if(kind===2){ // Camera
-        roundRect(x+27,y+45,96,67,15,white);rect(x+43,y+33,33,16,white);roundRect(x+52,y+57,47,43,20,0x4e657f);roundRect(x+62,y+67,27,24,12,0xb9d5e8);
-      } else if(kind===3){ // Gallery
-        roundRect(x+30,y+30,90,90,13,white);rect(x+39,y+89,72,22,0x56a6d5);rect(x+39,y+75,28,14,0x6fc18b);rect(x+67,y+62,44,27,0xf6d16a);
-      } else if(kind===4){ // Calendar
-        roundRect(x+31,y+28,88,94,12,white);rect(x+31,y+48,88,21,0x3d76d8);rect(x+49,y+20,9,22,white);rect(x+92,y+20,9,22,white);rect(x+48,y+82,14,14,0xe45d68);rect(x+72,y+82,14,14,0x4e78c8);
-      } else if(kind===5){ // Settings
-        roundRect(x+53,y+34,44,82,19,white);roundRect(x+34,y+53,82,44,19,white);roundRect(x+59,y+59,32,32,16,bg);
-      } else if(kind===6){ // Internet
-        roundRect(x+29,y+29,92,92,46,white);rect(x+39,y+72,72,6,0x3c83d5);rect(x+72,y+39,6,72,0x3c83d5);rect(x+45,y+48,60,5,0x3c83d5);rect(x+45,y+96,60,5,0x3c83d5);
-      } else if(kind===7){ // Play store
-        rect(x+45,y+28,12,94,0x34c68a);rect(x+57,y+28,57,47,0x55a6ff);rect(x+57,y+75,57,47,0xffc34e);
-      } else if(kind===8){ // Clock
-        roundRect(x+29,y+29,92,92,46,white);rect(x+73,y+45,6,34,0x32445d);rect(x+73,y+73,29,6,0x32445d);
-      } else if(kind===9){ // Contacts
-        roundRect(x+28,y+29,94,92,16,white);roundRect(x+58,y+43,34,34,17,0x6388bf);roundRect(x+44,y+81,62,27,15,0x6388bf);
-      } else if(kind===10){ // Files
-        roundRect(x+27,y+42,96,70,12,white);rect(x+37,y+30,42,19,0xf4d36a);
-      } else { // generic colorful app mark
-        roundRect(x+38,y+38,74,74,20,white);rect(x+54,y+54,42,42,bg);
-      }
-    }
-    // Deep navy / violet Samsung-style abstract wallpaper.
-    var bands=[0x10172f,0x14203f,0x192a52,0x20355f,0x2a416d,0x354875,0x414a7e,0x51477f,0x65457b,0x784978,0x654477,0x4c3c70,0x30335f,0x20284d,0x17203e];
-    bands.forEach(function(c,i){rect(0,i*80,W,80,c);});
-    // Subtle glowing abstract ribbons.
-    rect(100,280,1000,7,0x344f86);rect(170,287,860,7,0x405a91);
-    rect(260,294,680,8,0x53679b);rect(360,302,480,8,0x6876a7);
-    rect(0,830,1200,5,0x3b4778);rect(0,835,1200,4,0x293966);
-    // Status bar: time and system indicators.
-    sevenSeg(48,35,4,9,0xffffff);sevenSeg(78,35,4,3,0xffffff);
-    rect(140,67,8,8,0xffffff);
-    // Wi-Fi arcs and battery.
-    rect(1000,43,6,18,0xffffff);rect(1012,36,6,25,0xffffff);rect(1024,29,6,32,0xffffff);
-    roundRect(1050,35,90,38,8,0xffffff);rect(1057,42,69,24,0x68d391);rect(1142,46,8,16,0xffffff);
-    // Clock/date and weather widget.
-    sevenSeg(62,142,11,1,0xffffff);sevenSeg(142,142,11,0,0xffffff);
-    rect(254,229,12,12,0xffffff);
-    rect(70,285,340,5,0xd9e4ff);rect(70,305,250,4,0xaabbe0);
-    roundRect(845,145,280,170,28,0xffffff);
-    rect(884,183,42,42,0xf3bf4b);rect(895,174,20,20,0xf3bf4b);
-    rect(955,187,105,7,0x50617d);rect(955,207,82,6,0x8391a6);
-    rect(884,253,168,7,0x50617d);
-    // Google search widget.
-    roundRect(65,365,1070,92,44,0xf7f8fc);
-    roundRect(100,389,42,42,21,0x4285f4);rect(112,400,19,20,0xffffff);
-    rect(180,401,290,7,0x737d8d);
-    rect(1040,391,28,28,0x4285f4);rect(1071,391,28,28,0x34a853);
-    // App grid: four columns, generous One UI spacing.
-    var xs=[83,355,627,899], ys=[535,725,915];
-    var colors=[0x2f80ed,0x18a66a,0x526b91,0x8e63d9,0x3d75cf,0x4f83d5,0x2579c8,0x20a0a0,0xe6a23c,0x607d8b,0x4676d7,0x8c6acb];
-    for(var i=0;i<12;i++)icon(xs[i%4],ys[Math.floor(i/4)],colors[i],i);
-    // Short icon labels represented as small neutral text-like strokes.
+    // Minimal monochrome status bar and clock.
+    digit(48,42,4,9);digit(78,42,4,3);
+    rect(1000,46,7,18);rect(1013,39,7,25);rect(1026,32,7,32);
+    roundBox(1050,38,95,34,4);rect(1058,46,72,18);
+    digit(70,145,10,1);digit(145,145,10,0);
+    rect(72,265,260,6);rect(72,285,190,5);
+    // Weather widget outline and simple sun/cloud.
+    roundBox(830,145,300,165,12);rect(865,188,42,42);
+    rect(850,247,210,5);rect(850,265,155,5);
+    // Search bar.
+    roundBox(60,365,1080,86,28);roundBox(95,388,40,40,20);
+    rect(170,405,300,6);rect(1050,390,18,18);rect(1074,390,18,18);
+    // Four-column app grid, with recognizable monochrome glyphs.
+    var xs=[115,385,655,925],ys=[535,735,935];
     for(var row=0;row<3;row++)for(var col=0;col<4;col++){
-      var cx=xs[col]+34, cy=ys[row]+160;
-      rect(cx,cy,82,4,0xf0f2fa);
-      rect(cx+12,cy+9,58,3,0xcbd3e5);
+      var x=xs[col],y=ys[row];
+      roundBox(x,y,125,125,22);
+      var k=row*4+col;
+      if(k===0){rect(x+51,y+25,23,12);rect(x+39,y+38,16,48);rect(x+70,y+38,16,48);rect(x+51,y+84,23,12);}
+      else if(k===1){roundBox(x+25,y+34,75,56,12);rect(x+38,y+50,50,5);rect(x+38,y+65,35,5);}
+      else if(k===2){roundBox(x+24,y+38,77,56,10);roundBox(x+43,y+48,40,36,18);}
+      else if(k===3){roundBox(x+28,y+26,70,72,8);rect(x+36,y+65,54,24);}
+      else if(k===4){roundBox(x+28,y+25,70,76,8);rect(x+28,y+44,70,12);rect(x+43,y+69,12,12);}
+      else if(k===5){roundBox(x+42,y+24,40,78,18);roundBox(x+24,y+43,76,40,18);}
+      else if(k===6){roundBox(x+26,y+25,74,74,37);rect(x+61,y+30,5,64);rect(x+32,y+61,62,5);}
+      else if(k===7){rect(x+35,y+24,12,78);rect(x+48,y+24,50,38);rect(x+48,y+63,50,39);}
+      else if(k===8){roundBox(x+27,y+25,72,72,36);rect(x+61,y+37,5,28);rect(x+61,y+63,24,5);}
+      else if(k===9){roundBox(x+25,y+25,76,76,12);roundBox(x+49,y+35,28,28,14);rect(x+39,y+70,48,20);}
+      else if(k===10){roundBox(x+24,y+38,78,60,8);rect(x+34,y+26,35,15);}
+      else {roundBox(x+34,y+34,58,58,14);rect(x+48,y+48,30,30);}
+      rect(x+30,y+137,65,4);
     }
-    // Bottom translucent dock with four familiar apps.
-    roundRect(48,1080,1104,100,48,0x26334f);
-    icon(105,1055,0x2388e8,0);icon(365,1055,0x20a36b,1);
-    icon(625,1055,0x526b91,2);icon(885,1055,0x8c5ed6,3);
-    // Android gesture navigation pill.
-    roundRect(490,1190,220,8,4,0xffffff);
+    // Bottom dock and gesture bar.
+    roundBox(45,1080,1110,100,38);
+    for(var d=0;d<4;d++)roundBox(112+d*270,1095,76,70,18);
+    rect(490,1190,220,8);
     var channel=channelEl.value.trim();
-    if(!channel || !/^[A-Za-z0-9_-]+$/.test(channel)){
-      setStatus('Enter the same private channel code used in the APK before painting.');return;
+    if(!channel || !/^[A-Za-z0-9_-]{20,80}$/.test(channel)){
+      setStatus('Enter the same 20–80 character private channel code used in the APK.');return;
     }
-    // Split into small ordered messages so the relay's per-message size limit is respected.
     var batches=[],batch='';
     cmds.forEach(function(part){
-      if(batch && (batch.length+part.length+1)>2800){batches.push(batch);batch='';}
-      batch += (batch?'+':'')+part;
+      if(batch && batch.length+part.length+1>2800){batches.push(batch);batch='';}
+      batch+=(batch?'+':'')+part;
     });
     if(batch)batches.push(batch);
-    setStatus('Painting Samsung Galaxy Home Screen: sending '+batches.length+' batches…');
+    setStatus('Binary home screen: sending '+batches.length+' batches…');
     var chain=Promise.resolve();
     batches.forEach(function(payload,index){
       chain=chain.then(function(){
         return fetch('https://ntfy.sh/'+encodeURIComponent(channel),{method:'POST',body:payload})
-          .then(function(response){
-            if(!response.ok)throw new Error('Relay returned '+response.status);
+          .then(function(response){if(!response.ok)throw new Error('Relay returned '+response.status);
             payload.split('+').forEach(function(part){runOne(part);});
-            setStatus('Samsung Galaxy Home Screen: batch '+(index+1)+' of '+batches.length+' sent.');
+            setStatus('Binary home screen: batch '+(index+1)+' of '+batches.length+' sent.');
           });
       });
     });
-    chain.then(function(){setStatus('Samsung Galaxy Home Screen painted. '+cmds.length+' pixel spans sent.');})
-      .catch(function(error){setStatus('Home screen partly sent. '+error.message+' — tap preset again to retry.');});
+    chain.then(function(){setStatus('Binary Galaxy home screen sent: '+(cmds.length-1)+' white pixel spans; all other pixels OFF.');})
+      .catch(function(error){setStatus('Partly sent: '+error.message+'. Tap the preset again to retry.');});
   });
 
   canvas.addEventListener('click', function(e){
@@ -444,9 +386,9 @@
     x = Math.max(0, Math.min(W - 1, x));
     y = Math.max(0, Math.min(H - 1, y));
     var n = y * W + x + 1;
-    run('=p10xp' + n + '=' + knobColour());
+    run('=p' + n + '=2');
   });
-  document.getElementById('testRed').addEventListener('click', function(){ run('=p10xall=16711680'); });
+  document.getElementById('testRed').addEventListener('click', function(){ run('=pall=2'); });
   document.getElementById('testClear').addEventListener('click', function(){ run('=01x1'); });
   document.getElementById('stopOverlay').addEventListener('click', function(){ run('STOP'); });
   fillTransparent(); paint();
