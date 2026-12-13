@@ -13,11 +13,42 @@
   #terminal{padding:12px}
   #channel{width:100%;padding:12px;background:#000;color:#eee;border:1px solid #333;font-family:monospace;font-size:16px;outline:none;margin-bottom:8px}
   #log{white-space:pre-wrap;word-wrap:break-word;padding:8px 0 60px;min-height:100px}
+  #deck{padding:12px;border-top:1px solid #222}
+  #deck button{padding:12px 14px;margin:4px;font-size:15px;border-radius:8px;border:0;background:#222;color:#eee;cursor:pointer}
+  #deck label{display:block;margin:10px 0 4px}
+  #deck input[type=range]{width:100%}
   #cmd{position:fixed;left:0;right:0;bottom:0;width:100%;padding:12px;background:#000;color:#eee;border:0;border-top:1px solid #222;font-family:monospace;font-size:16px;outline:none}
 </style>
 </head>
 <body>
 <div id="screen"><canvas id="display" width="1200" height="1200"></canvas></div>
+<div id="deck">
+<div>Pixel control deck</div>
+<label>Red <span id="redVal">255</span><input id="red" type="range" min="0" max="255" value="255"></label>
+<label>Green <span id="greenVal">0</span><input id="green" type="range" min="0" max="255" value="0"></label>
+<label>Blue <span id="blueVal">0</span><input id="blue" type="range" min="0" max="255" value="0"></label>
+<label>Row <span id="rowVal">1</span><input id="row" type="range" min="1" max="1200" value="1"></label>
+<label>Column <span id="colVal">1</span><input id="col" type="range" min="1" max="1200" value="1"></label>
+<div>
+<button type="button" data-deck="clear">Clear</button>
+<button type="button" data-deck="fill">Fill all</button>
+<button type="button" data-deck="row">Set row</button>
+<button type="button" data-deck="col">Set column</button>
+<button type="button" data-deck="stripes">Stripes</button>
+<button type="button" data-deck="checker">Checker</button>
+<button type="button" data-deck="diagonal">Diagonal</button>
+<button type="button" data-deck="demo">Demo</button>
+</div>
+<div>
+<button type="button" data-colour="16711680">Red</button>
+<button type="button" data-colour="65280">Green</button>
+<button type="button" data-colour="255">Blue</button>
+<button type="button" data-colour="16777215">White</button>
+<button type="button" data-colour="0">Black</button>
+<button type="button" data-colour="16776960">Yellow</button>
+</div>
+<div>Tap the display to set that pixel.</div>
+</div>
 <div id="terminal">
 <input id="channel" type="text" autocomplete="off" spellcheck="false" placeholder="Channel code - same code as in the app">
 <div id="log"></div>
@@ -161,6 +192,52 @@
   }
   cmdEl.addEventListener('keydown', function(e){
     if (e.key === 'Enter'){ var v = cmdEl.value.trim(); if (!v) return; cmdEl.value = ''; run(v); }
+  });
+
+  function knobColour(){
+    var r = Number(document.getElementById('red').value);
+    var g = Number(document.getElementById('green').value);
+    var b = Number(document.getElementById('blue').value);
+    return r * 65536 + g * 256 + b;
+  }
+  function syncKnobLabels(){
+    document.getElementById('redVal').textContent = document.getElementById('red').value;
+    document.getElementById('greenVal').textContent = document.getElementById('green').value;
+    document.getElementById('blueVal').textContent = document.getElementById('blue').value;
+    document.getElementById('rowVal').textContent = document.getElementById('row').value;
+    document.getElementById('colVal').textContent = document.getElementById('col').value;
+  }
+  ['red','green','blue','row','col'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', syncKnobLabels);
+  });
+  syncKnobLabels();
+  document.querySelectorAll('[data-deck]').forEach(function(button){
+    button.addEventListener('click', function(){
+      var kind = button.getAttribute('data-deck');
+      var colour = knobColour();
+      if (kind === 'clear') run('=01x1');
+      else if (kind === 'fill') run('=p10xall=' + colour);
+      else if (kind === 'row') run('=p10xrow' + document.getElementById('row').value + '=' + colour);
+      else if (kind === 'col') run('=p10xcol' + document.getElementById('col').value + '=' + colour);
+      else if (kind === 'stripes') run('=01x3');
+      else if (kind === 'checker') run('=01x4');
+      else if (kind === 'diagonal') run('=01x5');
+      else if (kind === 'demo') run('=10xdemo');
+    });
+  });
+  document.querySelectorAll('[data-colour]').forEach(function(button){
+    button.addEventListener('click', function(){
+      run('=p10xall=' + button.getAttribute('data-colour'));
+    });
+  });
+  canvas.addEventListener('click', function(e){
+    var rect = canvas.getBoundingClientRect();
+    var x = Math.floor((e.clientX - rect.left) / rect.width * W);
+    var y = Math.floor((e.clientY - rect.top) / rect.height * H);
+    x = Math.max(0, Math.min(W - 1, x));
+    y = Math.max(0, Math.min(H - 1, y));
+    var n = y * W + x + 1;
+    run('=p10xp' + n + '=' + knobColour());
   });
   cmdEl.focus();
   fillTransparent(); paint();
