@@ -174,7 +174,7 @@
       var target=numbered[1].toLowerCase(), op=Number(numbered[2]), ids=[];
       if(target==='all'){for(var a=0;a<TOTAL;a++)ids.push(a);}
       else {var ns=target.match(/\d+/g)||[];for(var q=0;q<ns.length;q++){var n=Number(ns[q]);if(n<1||n>TOTAL){say('Invalid pixel '+n);return;}ids.push(n-1);}}
-      if(!Number.isSafeInteger(op)||op<1||op>999999){say('Behavior number must be 1 or greater.');return;}
+      if(!Number.isSafeInteger(op)||op<1||op>2){say('Binary behavior must be 1 (OFF) or 2 (ON).');return;}
       for(var q=0;q<ids.length;q++)applyNumberedBehavior(ids[q],op);
       paint();say(part+' applied to '+ids.length+' pixel(s).');return;
     }
