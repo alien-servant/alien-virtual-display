@@ -19,6 +19,14 @@
   #deck input[type=range]{width:100%}
   #cmd{width:100%;padding:12px;background:#000;color:#eee;border:1px solid #333;font-family:monospace;font-size:16px;outline:none}
   #top{padding:12px}
+  #guide{margin:12px;padding:14px;border:1px solid #333;border-radius:10px;background:#101010;line-height:1.45}
+  #guide h2{font-size:19px;margin:4px 0 10px}
+  #guide h3{font-size:16px;margin:14px 0 6px}
+  #guide code{color:#9fe8ff;background:#202020;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+  #guide pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#050505;border:1px solid #292929;border-radius:7px;padding:10px}
+  #guide table{width:100%;border-collapse:collapse;font-size:14px}
+  #guide td,#guide th{border-bottom:1px solid #333;padding:7px;text-align:left;vertical-align:top}
+  #guide .note{color:#bbb;font-size:13px}
   #status{padding:12px;margin:8px 0;background:#222;color:#fff;font-size:18px}
   #top button{padding:16px;margin:4px;font-size:18px;border-radius:8px;border:0;background:#333;color:#fff;cursor:pointer}
   #testRed{background:#c00}
@@ -65,6 +73,52 @@
 </div>
 <div>Tap the display to set that pixel.</div>
 </div>
+<section id="guide">
+<h2>Command language guide</h2>
+<p>Commands begin with <code>=</code>. Enter a command below and press Enter. The phone app and this control center must use the exact same channel code.</p>
+<h3>1. Set pixel colors — <code>=p10x</code></h3>
+<p>Format: <code>=p10xTARGET=COLOR</code>. Pixels are numbered 1 through 1,440,000 across the 1200 × 1200 virtual display. Colors can be decimal RGB numbers or names.</p>
+<pre>=p10xp1=16711680       set pixel 1 to red
+=p10xp1200=255         set pixel 1200 to blue
+=p10xp1-p100=65280     set pixels 1–100 green
+=p10xrow25=16776960    set row 25 yellow
+=p10xcol40=16711935    set column 40 magenta
+=p10xall=16777215      fill all pixels white</pre>
+<p>Color names: <code>red</code>, <code>green</code>, <code>blue</code>, <code>white</code>, <code>black</code>, <code>yellow</code>, <code>cyan</code>, <code>magenta</code>, <code>orange</code>, <code>purple</code>, <code>pink</code>, <code>grey</code>/<code>gray</code>. Decimal colors range from <code>0</code> to <code>16777215</code> (RRGGBB).</p>
+<h3>2. Pixel behavior commands — <code>=pTARGET=NUMBER</code></h3>
+<p>These commands apply an effect to the selected pixel number(s) on the Android display.</p>
+<table><thead><tr><th>Command ending</th><th>Effect</th></tr></thead><tbody>
+<tr><td><code>=p1=1</code></td><td>Clear selected pixel(s) to transparent</td></tr>
+<tr><td><code>=p1=2</code></td><td>White</td></tr>
+<tr><td><code>=p1=3</code></td><td>Red</td></tr>
+<tr><td><code>=p1=4</code></td><td>Green</td></tr>
+<tr><td><code>=p1=5</code></td><td>Blue</td></tr>
+<tr><td><code>=p1=6</code></td><td>Invert colors</td></tr>
+<tr><td><code>=p1=7</code></td><td>Brighten</td></tr>
+<tr><td><code>=p1=8</code></td><td>Darken</td></tr>
+<tr><td><code>=p1=9</code></td><td>Grayscale</td></tr>
+<tr><td><code>=p1=10</code></td><td>Sepia</td></tr>
+<tr><td><code>=p1=11</code></td><td>Cyan</td></tr>
+<tr><td><code>=p1=12</code></td><td>Magenta</td></tr>
+<tr><td><code>=p1=13</code></td><td>Yellow</td></tr>
+<tr><td><code>=p1=14</code></td><td>Swap red and blue channels</td></tr>
+<tr><td><code>=p1=15+</code></td><td>Set a custom RGB color: add the decimal RGB value to 15</td></tr>
+</tbody></table>
+<p>Targets can be a single pixel, a comma-separated list, or <code>all</code>. Examples: <code>=p1=3</code>, <code>=p1,p2,p3=6</code>, <code>=pall=2</code>.</p>
+<h3>3. Display, pattern, and utility commands</h3>
+<pre>=alienx     clear the overlay (transparent)
+=01x1       clear the overlay (transparent)
+=01x2       fill the overlay white
+=01x3       horizontal white/transparent stripes
+=01x4       checker pattern
+=01x5       red diagonal
+=10xdemo    demo border and diagonal
+=stop       stop the overlay service</pre>
+<h3>4. Combine commands</h3>
+<p>Separate commands with <code>+</code> to send them in one message. Example:</p>
+<pre>=p10xp1=16711680+=p10xp2=65280</pre>
+<p class="note">Important: <code>=p10x</code> is the color-setting format used by the visual controls. The shorter <code>=p...</code> format applies behavior/effect numbers on the phone. The canvas preview may not reproduce every phone-side behavior effect. Use <code>=stop</code> only when you want to stop the overlay; use <code>=01x1</code> to clear it while leaving the service running.</p>
+</section>
 <div id="terminal">
 <div>Type = code here, then press Enter:</div>
 <input id="cmd" type="text" autocomplete="off" spellcheck="false">
