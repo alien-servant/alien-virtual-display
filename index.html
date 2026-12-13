@@ -355,7 +355,7 @@
     for(var d=0;d<4;d++)roundBox(112+d*270,1095,76,70,18);
     rect(490,1190,220,8);
     var channel=channelEl.value.trim();
-    if(!channel || !/^[A-Za-z0-9_-]{1,80}$/g.test(channel)){
+    if(!channel || !/^[A-Za-z0-9_-]{1,80}$/.test(channel)){
       setStatus('Enter the same channel code used in the APK.');return;
     }
     var batches=[],batch='';
