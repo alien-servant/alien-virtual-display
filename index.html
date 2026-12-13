@@ -34,6 +34,7 @@
 <div>
 <button type="button" id="testRed">Test: turn phone red</button>
 <button type="button" id="testClear">Clear - transparent again</button>
+<button type="button" id="stopOverlay">STOP overlay</button>
 </div>
 <div>Checkerboard below means transparent. A color means that pixel is no longer transparent.</div>
 </div>
@@ -259,6 +260,7 @@
   });
   document.getElementById('testRed').addEventListener('click', function(){ run('=p10xall=16711680'); });
   document.getElementById('testClear').addEventListener('click', function(){ run('=01x1'); });
+  document.getElementById('stopOverlay').addEventListener('click', function(){ run('STOP'); });
   fillTransparent(); paint();
 })();
 </script>
