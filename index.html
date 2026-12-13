@@ -22,6 +22,7 @@
   #status{padding:12px;margin:8px 0;background:#222;color:#fff;font-size:18px}
   #top button{padding:16px;margin:4px;font-size:18px;border-radius:8px;border:0;background:#333;color:#fff;cursor:pointer}
   #testRed{background:#c00}
+  #pixel-lab button{padding:10px;background:#242424;color:#fff;border:1px solid #555;border-radius:7px;font:inherit} #pixel-lab input[type=number]{margin:6px 0}
   h1{font-size:22px;margin:4px 0}
 </style>
 </head>
@@ -66,6 +67,23 @@
 </div>
 <div>Tap the display to set that pixel.</div>
 </div>
+<section id="pixel-lab" style="padding:14px;border-top:1px solid #444">
+<h2 style="font-size:20px">Pixel command builder</h2>
+<p>There are 1,440,000 addressable pixels: p1 through p1440000. Pixel numbering runs left-to-right, then top-to-bottom.</p>
+<label for="pixelNumber">Pixel number: <strong id="pixelNumberLabel">1</strong></label>
+<input id="pixelNumber" type="range" min="1" max="1440000" value="1" style="width:100%">
+<input id="pixelNumberBox" type="number" min="1" max="1440000" value="1" style="width:100%;padding:10px;background:#111;color:white;border:1px solid #555">
+<label for="behaviorNumber">Behavior number: <strong id="behaviorNumberLabel">1</strong></label>
+<input id="behaviorNumber" type="range" min="1" max="999999" value="1" style="width:100%">
+<input id="behaviorNumberBox" type="number" min="1" max="999999" value="1" style="width:100%;padding:10px;background:#111;color:white;border:1px solid #555">
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">
+<button type="button" id="applyOne">Apply to selected pixel</button>
+<button type="button" id="applyAll">Apply to ALL pixels</button>
+<button type="button" id="selectPixel">Put selected pixel in terminal</button>
+</div>
+<div id="behaviorButtons" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+<p id="behaviorHelp" style="font-size:13px;line-height:1.5">Choose a behavior button to change the behavior number, then apply it.</p>
+</section>
 <div id="terminal">
 <div>Type = code here, then press Enter:</div>
 <input id="cmd" type="text" autocomplete="off" spellcheck="false">
@@ -135,9 +153,40 @@
     }
     return null;
   }
+  function applyNumberedBehavior(index, op){
+    var o=index*4, r=data[o], g=data[o+1], b=data[o+2], alpha=data[o+3];
+    if(op===1){data[o]=data[o+1]=data[o+2]=data[o+3]=0;pixels[index]=0;return;}
+    if(alpha===0){r=0;g=0;b=0;}
+    if(op===2){r=255;g=255;b=255;}
+    else if(op===3){r=255;g=0;b=0;}
+    else if(op===4){r=0;g=255;b=0;}
+    else if(op===5){r=0;g=0;b=255;}
+    else if(op===6){r=255-r;g=255-g;b=255-b;}
+    else if(op===7){r=Math.min(255,r+24);g=Math.min(255,g+24);b=Math.min(255,b+24);}
+    else if(op===8){r=Math.max(0,r-24);g=Math.max(0,g-24);b=Math.max(0,b-24);}
+    else if(op===9){r=g=b=Math.round(.299*r+.587*g+.114*b);}
+    else if(op===10){var oldR=r,oldG=g,oldB=b;r=Math.min(255,.393*oldR+.769*oldG+.189*oldB);g=Math.min(255,.349*oldR+.686*oldG+.168*oldB);b=Math.min(255,.272*oldR+.534*oldG+.131*oldB);}
+    else if(op===11){r=0;g=255;b=255;}
+    else if(op===12){r=255;g=0;b=255;}
+    else if(op===13){r=255;g=255;b=0;}
+    else if(op===14){var t=r;r=b;b=t;}
+    else {var hsv=document.createElement('canvas').getContext('2d');hsv.fillStyle='rgb('+r+','+g+','+b+')';var hx=hsv.fillStyle;var rr=parseInt(hx.slice(1,3),16),gg=parseInt(hx.slice(3,5),16),bb=parseInt(hx.slice(5,7),16),mx=Math.max(rr,gg,bb),mn=Math.min(rr,gg,bb),d=mx-mn,hh=0,v=mx/255,ss=mx===0?0:d/mx;if(d){if(mx===rr)hh=((gg-bb)/d+(gg<bb?6:0))*60;else if(mx===gg)hh=((bb-rr)/d+2)*60;else hh=((rr-gg)/d+4)*60;}hh=(hh+((op-14)*17))%360;var cc=v*ss,xx=cc*(1-Math.abs((hh/60)%2-1)),mm=v-cc,ar=0,ag=0,ab=0;if(hh<60){ar=cc;ag=xx;}else if(hh<120){ar=xx;ag=cc;}else if(hh<180){ag=cc;ab=xx;}else if(hh<240){ag=xx;ab=cc;}else if(hh<300){ar=xx;ab=cc;}else{ar=cc;ab=xx;}r=Math.round((ar+mm)*255);g=Math.round((ag+mm)*255);b=Math.round((ab+mm)*255);}
+    data[o]=Math.round(r);data[o+1]=Math.round(g);data[o+2]=Math.round(b);data[o+3]=255;pixels[index]=(Math.round(r)<<16)|(Math.round(g)<<8)|Math.round(b);
+  }
   function runOne(part){
     part = part.trim();
     if (!part) return;
+    var numbered=part.match(/^=p(all|\\d+(?:\\s*,\\s*p?\\d+)*|\\d+(?:\\s+p\\d+)*?)=(\\d+)$/i);
+    if(numbered){
+      var target=numbered[1].toLowerCase(), op=Number(numbered[2]), ids=[];
+      if(target==='all'){for(var a=0;a<TOTAL;a++)ids.push(a);}
+      else {var ns=target.match(/\\d+/g)||[];for(var q=0;q<ns.length;q++){var n=Number(ns[q]);if(n<1||n>TOTAL){say('Invalid pixel '+n);return;}ids.push(n-1);}}
+      if(!Number.isSafeInteger(op)||op<1||op>999999){say('Behavior number must be 1 or greater.');return;}
+      for(var q=0;q<ids.length;q++)applyNumberedBehavior(ids[q],op);
+      paint();say(part+' applied to '+ids.length+' pixel(s).');return;
+    }
+    var selected=part.match(/^=p(\\d+)$/i);
+    if(selected){var sn=Number(selected[1]);if(sn>=1&&sn<=TOTAL)say('Selected pixel p'+sn+'. Add =behavior number to apply a behavior.');else say('Pixel number must be 1–1440000.');return;}
     if (part === '=alienx'){ fillTransparent(); paint(); say('=alienx'); return; }
     if (/^=01x\d+$/.test(part)){
       var fn = Number(part.slice(4));
@@ -213,6 +262,16 @@
     if (e.key === 'Enter'){ var v = cmdEl.value.trim(); if (!v) return; cmdEl.value = ''; run(v); }
   });
 
+  var pixelRange=document.getElementById('pixelNumber'),pixelBox=document.getElementById('pixelNumberBox'),behaviorRange=document.getElementById('behaviorNumber'),behaviorBox=document.getElementById('behaviorNumberBox');
+  function syncPixel(v){v=Math.max(1,Math.min(TOTAL,Number(v)||1));pixelRange.value=pixelBox.value=v;document.getElementById('pixelNumberLabel').textContent=v;}
+  function syncBehavior(v){v=Math.max(1,Math.min(999999,Number(v)||1));behaviorRange.value=behaviorBox.value=v;document.getElementById('behaviorNumberLabel').textContent=v;}
+  pixelRange.addEventListener('input',function(){syncPixel(this.value);});pixelBox.addEventListener('change',function(){syncPixel(this.value);});
+  behaviorRange.addEventListener('input',function(){syncBehavior(this.value);});behaviorBox.addEventListener('change',function(){syncBehavior(this.value);});
+  var behaviorNames=['Transparent','White','Red','Green','Blue','Invert','Brighten','Darken','Grayscale','Sepia','Cyan','Magenta','Yellow','Swap red/blue','Hue shift 1','Hue shift 2','Hue shift 3','Hue shift 4'];
+  behaviorNames.forEach(function(name,i){var b=document.createElement('button');b.type='button';b.textContent=(i+1)+' = '+name;b.addEventListener('click',function(){syncBehavior(i+1);});document.getElementById('behaviorButtons').appendChild(b);});
+  document.getElementById('applyOne').addEventListener('click',function(){run('=p'+pixelBox.value+'='+behaviorBox.value);});
+  document.getElementById('applyAll').addEventListener('click',function(){run('=pall='+behaviorBox.value);});
+  document.getElementById('selectPixel').addEventListener('click',function(){cmdEl.value='=p'+pixelBox.value;cmdEl.focus();});
   function knobColour(){
     var r = Number(document.getElementById('red').value);
     var g = Number(document.getElementById('green').value);
