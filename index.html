@@ -31,7 +31,7 @@
 <h1>alienX display control center</h1>
 <div>Controls all 1200 by 1200 virtual pixels on the transparent display covering your phone screen.</div>
 <div id="status">Type your channel code first. Same code as in the app.</div>
-<input id="channel" type="text" autocomplete="off" spellcheck="false" placeholder="Channel code - same code as in the app">
+<input id="channel" type="text" value="123" autocomplete="off" spellcheck="false" placeholder="Channel code - same code as in the app">
 <div>
 <button type="button" id="testRed">Test: turn all pixels ON</button>
 <button type="button" id="testClear">Clear - transparent again</button>
@@ -355,8 +355,8 @@
     for(var d=0;d<4;d++)roundBox(112+d*270,1095,76,70,18);
     rect(490,1190,220,8);
     var channel=channelEl.value.trim();
-    if(!channel || !/^[A-Za-z0-9_-]{20,80}$/.test(channel)){
-      setStatus('Enter the same 20–80 character private channel code used in the APK.');return;
+    if(!channel || !/^[A-Za-z0-9_-]{1,80}$/g.test(channel)){
+      setStatus('Enter the same channel code used in the APK.');return;
     }
     var batches=[],batch='';
     cmds.forEach(function(part){
