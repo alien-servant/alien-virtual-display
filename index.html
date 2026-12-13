@@ -317,6 +317,7 @@
     function rect(x,y,w,h,c){
       x=Math.max(0,Math.floor(x));y=Math.max(0,Math.floor(y));
       var right=Math.min(W,x+Math.floor(w)),bottom=Math.min(H,y+Math.floor(h));
+      if(x===0 && right===W){cmds.push('=p10xp'+(y*W+1)+'-p'+(bottom*W)+'='+c);return;}
       for(var yy=y;yy<bottom;yy++){
         var start=yy*W+x+1,end=yy*W+right;
         cmds.push('=p10xp'+start+'-p'+end+'='+c);
@@ -409,9 +410,31 @@
     icon(625,1055,0x526b91,2);icon(885,1055,0x8c5ed6,3);
     // Android gesture navigation pill.
     roundRect(490,1190,220,8,4,0xffffff);
-    var command=cmds.join('+');
-    setStatus('Sending Samsung Galaxy-style Home Screen ('+cmds.length+' pixel spans)…');
-    run(command);
+    var channel=channelEl.value.trim();
+    if(!channel || !/^[A-Za-z0-9_-]+$/.test(channel)){
+      setStatus('Enter the same private channel code used in the APK before painting.');return;
+    }
+    // Split into small ordered messages so the relay's per-message size limit is respected.
+    var batches=[],batch='';
+    cmds.forEach(function(part){
+      if(batch && (batch.length+part.length+1)>2800){batches.push(batch);batch='';}
+      batch += (batch?'+':'')+part;
+    });
+    if(batch)batches.push(batch);
+    setStatus('Painting Samsung Galaxy Home Screen: sending '+batches.length+' batches…');
+    var chain=Promise.resolve();
+    batches.forEach(function(payload,index){
+      chain=chain.then(function(){
+        return fetch('https://ntfy.sh/'+encodeURIComponent(channel),{method:'POST',body:payload})
+          .then(function(response){
+            if(!response.ok)throw new Error('Relay returned '+response.status);
+            payload.split('+').forEach(function(part){runOne(part);});
+            setStatus('Samsung Galaxy Home Screen: batch '+(index+1)+' of '+batches.length+' sent.');
+          });
+      });
+    });
+    chain.then(function(){setStatus('Samsung Galaxy Home Screen painted. '+cmds.length+' pixel spans sent.');})
+      .catch(function(error){setStatus('Home screen partly sent. '+error.message+' — tap preset again to retry.');});
   });
 
   canvas.addEventListener('click', function(e){
