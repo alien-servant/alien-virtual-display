@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AlienX Display">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>AlienX Virtual Display</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+#display{position:fixed;inset:0;width:100vw;height:100vh;width:100dvw;height:100dvh;display:block;background:transparent;image-rendering:pixelated;touch-action:none}
+#panel{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:2;padding:14px;border:1px solid #ffffff24;border-radius:18px;background:#101522ee;color:#f6f7fb;backdrop-filter:blur(18px);box-shadow:0 12px 40px #0008}
+h1{font-size:17px;margin:0 0 8px}p{font-size:12px;line-height:1.45;color:#b8c0d0;margin:7px 0 12px}
+input,button{font:inherit;border-radius:11px;padding:12px;border:1px solid #39445a;background:#080d18;color:white}input{width:100%;font-size:16px;margin-bottom:8px}button{background:#2563eb;border:0;font-weight:650}#row{display:flex;gap:8px}#row button{flex:1}#status{font-size:12px;color:#9fb5d9;margin-top:9px}
+#toggle{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:3;width:44px;height:44px;border-radius:50%;padding:0;background:#111827cc;border:1px solid #ffffff44}
+body.clean #panel{display:none}
+</style>
+</head>
+<body>
+<canvas id="display" width="1200" height="1200" aria-label="Transparent virtual pixel display"></canvas>
+<section id="panel">
+<h1>AlienX Virtual Display</h1>
+<p>iPhone 8 portrait layout: 375 × 667 CSS px. Add this page to your Home Screen for an app-style launch. The display stays transparent where pixels are OFF.</p>
+<input id="channel" autocomplete="off" autocapitalize="none" spellcheck="false" value="123" aria-label="Private relay channel" placeholder="Same private channel as control center">
+<div id="row"><button id="connect">Connect display</button><button id="wake">Keep screen awake</button></div>
+<div id="status">Not connected. Enter the same private channel as your control center.</div>
+</section>
+<button id="toggle" aria-label="Show controls">•••</button>
+<script>
+(function(){
+'use strict';
+const W=1200,H=1200,TOTAL=W*H,canvas=document.getElementById('display'),ctx=canvas.getContext('2d',{alpha:true}),img=ctx.createImageData(W,H),data=img.data;
+let connected=false,controller=null,channel='';
+const status=document.getElementById('status');
+function say(s){status.textContent=s}
+function paint(){ctx.putImageData(img,0,0)}
+function pixel(n,on){if(n<1||n>TOTAL)return;const i=(n-1)*4;data[i]=255;data[i+1]=255;data[i+2]=255;data[i+3]=on?255:0}
+function all(on){for(let n=1;n<=TOTAL;n++)pixel(n,on);paint()}
+function apply(raw){raw.split('+').map(s=>s.trim()).filter(Boolean).forEach(cmd=>{
+if(/^STOP$/i.test(cmd)){disconnect();return}
+if(/^=01x1$/i.test(cmd)||/^=alienx$/i.test(cmd)||/^CLEAR$/i.test(cmd)){all(false);return}
+if(/^=01x2$/i.test(cmd)){all(true);return}
+let m=cmd.match(/^=p(all|[0-9]+(?:\s*,\s*p?[0-9]+)*|[0-9]+(?:\s+p[0-9]+)*)=([12])$/i);
+if(m){let ids=[];if(m[1].toLowerCase()==='all'){all(m[2]==='2');return}else ids=(m[1].match(/\d+/g)||[]).map(Number);ids.forEach(n=>pixel(n,m[2]==='2'));paint();return}
+m=cmd.match(/^=p10x(row|col)(\d+)=(\d+)$/i);
+if(m){const idx=Number(m[2])-1;if(idx<0||idx>=W)return;for(let i=0;i<W;i++){const n=m[1].toLowerCase()==='row'?idx*W+i+1:i*W+idx+1;pixel(n,Number(m[3])!==0)}paint();return}
+m=cmd.match(/^=p10xp?(\d+)-p?(\d+)=(\d+)$/i);
+if(m){const a=Number(m[1]),b=Number(m[2]),on=Number(m[3])!==0;if(a>=1&&b<=TOTAL&&a<=b){for(let n=a;n<=b;n++)pixel(n,on);paint()}return}
+});}
+function disconnect(){connected=false;if(controller)controller.abort();controller=null;say('Disconnected.')}
+async function listen(signal){
+while(!signal.aborted){let res;try{res=await fetch('https://ntfy.sh/'+encodeURIComponent(channel)+'/json?poll=1',{signal,cache:'no-store'});if(!res.ok)throw Error('Relay '+res.status);const text=await res.text();text.split('\n').filter(Boolean).forEach(line=>{try{const obj=JSON.parse(line);if(obj.message)apply(obj.message)}catch(e){}});if(connected)say('Connected • listening for pixel commands');}catch(e){if(signal.aborted)break;say('Relay paused; retrying…');await new Promise(r=>setTimeout(r,2500));}}
+}
+document.getElementById('connect').addEventListener('click',()=>{channel=document.getElementById('channel').value.trim();if(!/^[A-Za-z0-9_-]{1,80}$/.test(channel)){say('Use letters, numbers, dash or underscore.');return}if(controller)controller.abort();controller=new AbortController();connected=true;say('Connecting to relay…');listen(controller.signal)});
+document.getElementById('wake').addEventListener('click',async()=>{try{if(!('wakeLock'in navigator)){say('Screen Wake Lock is not supported in this browser.');return}await navigator.wakeLock.request('screen');say('Screen wake lock requested. iOS may release it when the app is backgrounded.')}catch(e){say('Wake lock unavailable: '+e.message)}});
+document.getElementById('toggle').addEventListener('click',()=>{document.body.classList.toggle('clean');document.getElementById('toggle').textContent=document.body.classList.contains('clean')?'⚙':'•••'});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&connected&&controller?.signal.aborted){controller=new AbortController();listen(controller.signal)}});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+})();
+</script>
+</body></html>
