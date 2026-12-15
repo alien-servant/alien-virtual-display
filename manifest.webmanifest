@@ -1,0 +1,16 @@
+{
+  "id": "./display.html",
+  "name": "AlienX Virtual Display",
+  "short_name": "AlienX Display",
+  "description": "Transparent 1200 by 1200 virtual pixel display controlled by AlienX Control Center.",
+  "start_url": "./display.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05070d",
+  "theme_color": "#05070d",
+  "icons": [
+    {"src":"./icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
